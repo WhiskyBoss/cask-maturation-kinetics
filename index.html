@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>橡木桶熟成動力學 Cask Maturation Kinetics</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#160f08;color:#f3e7d3;line-height:1.55}
+.age{background:#8f1d1d;color:#fff;text-align:center;font-weight:800;font-size:1.15rem;padding:.7rem .5rem;position:sticky;top:0;z-index:10}
+header,main,footer{max-width:980px;margin:auto;padding:1rem}h1{margin:.4rem 0;color:#f0b64f;font-size:clamp(1.5rem,5vw,2.4rem)}
+.sub{color:#cbb894}.badge{display:inline-block;background:#5a3a12;border:1px solid #c98a2d;color:#ffd98a;border-radius:999px;padding:.15rem .7rem;font-size:.85rem}
+.grid{display:grid;grid-template-columns:1fr;gap:1rem}@media(min-width:760px){.grid{grid-template-columns:320px 1fr}}
+.card{background:#241708;border:1px solid #4d3418;border-radius:14px;padding:1rem}label{display:block;margin:.8rem 0 .2rem;font-size:.92rem}
+input[type=range],select{width:100%;accent-color:#e79a2e;padding:.3rem}.val{color:#ffd98a;font-weight:700}
+canvas{width:100%;height:320px;background:#120b04;border-radius:10px;display:block}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;margin-top:.8rem}
+.stat{background:#2e1d0b;border-radius:10px;padding:.6rem}.stat b{display:block;font-size:1.2rem;color:#ffd98a}
+table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{padding:.35rem;border-bottom:1px solid #4d3418;text-align:right}th:first-child,td:first-child{text-align:left}
+footer{color:#b7a27e;font-size:.85rem;border-top:1px solid #4d3418}
+.legend span{margin-right:.9rem;font-size:.88rem}.dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+</style></head><body>
+<div class="age">⚠ 未滿十八歲禁止飲酒 ⚠</div>
+<header><h1>🛢️ 橡木桶熟成動力學</h1><div class="sub">Cask Maturation Kinetics — 擴散萃取 × 天使分享蒸發 × 溫度呼吸循環</div>
+<p><span class="badge">示意模型 · 教育用途</span></p>
+<p>以 Fick 平板擴散級數解描述橡木成分（香草醛 vanillin、橡木內酯 oak lactone 等）萃取，Arrhenius 溫度相依擴散係數、季節溫度呼吸造成的泵送增強，與濕度決定的乙醇／水選擇性蒸發（angel's share）耦合積分，預測濃度、酒精度與容量隨年份的曲線。</p></header>
+<main><div class="grid">
+<section class="card"><h2>參數</h2>
+<label>熟成年數（年）<span class="val" id="vYears"></span></label><input id="years" type="range" min="1" max="30" step="1" value="12">
+<label>倉庫平均溫度（°C）<span class="val" id="vTemp"></span></label><input id="temp" type="range" min="5" max="30" step="1" value="15">
+<label>季節溫差振幅（±°C，呼吸循環）<span class="val" id="vAmp"></span></label><input id="amp" type="range" min="0" max="15" step="1" value="6">
+<label>相對濕度 RH（%）<span class="val" id="vRh"></span></label><input id="rh" type="range" min="30" max="95" step="1" value="75">
+<label>桶型</label><select id="cask"><option value="50">50 L 四分之一桶</option><option value="200" selected>200 L 波本桶</option><option value="250">250 L 豬頭桶 hogshead</option><option value="500">500 L 雪莉大桶 butt</option></select>
+<label>入桶酒精度（% ABV）<span class="val" id="vAbv"></span></label><input id="abv" type="range" min="40" max="70" step="0.5" value="63.5">
+<label>烘烤／燒焦程度（1 輕 – 4 重炭）<span class="val" id="vToast"></span></label><input id="toast" type="range" min="1" max="4" step="1" value="3">
+<p class="sub">低濕度：水蒸發較快、ABV 上升；高濕度：乙醇蒸發較快、ABV 下降。小桶表面積／體積比大，萃取與蒸發皆較快。</p></section>
+<section class="card"><h2>濃度曲線（mg/L）</h2>
+<div class="legend" id="legend"></div>
+<canvas id="chart" width="640" height="320"></canvas>
+<div class="stats" id="stats"></div><div id="tbl"></div>
+</section></div>
+<section class="card" style="margin-top:1rem"><h2>模型說明（示意模型）</h2>
+<p>萃取：平板（半厚 L）Fick 擴散級數解 M<sub>t</sub>/M<sub>∞</sub>=1−Σ 8/((2n+1)²π²)·exp(−(2n+1)²π²τ/4)，其中變換時間 τ=∫D(T(t))dt/L² 以月步進累積；D 服從 Arrhenius 關係（E<sub>a</sub>≈45 kJ/mol），並乘上呼吸泵送因子 (1+0.06·季節振幅·|sin| 項) 與表面積／體積、ABV 溶解度因子。天使分享：年蒸發率基準約 2%/yr（15°C、200 L），隨溫度（每 +10°C 約 ×1.8）與桶型縮放；乙醇／水損失分配由 RH 決定。各化合物另有一級氧化／轉化衰減，濃度再以剩餘體積校正。參數為文獻量級之教育示意值，非特定酒廠預測。</p></section>
+</main>
+<footer><p><strong>未滿十八歲禁止飲酒。</strong>本頁為示意模型，僅供教育與資訊用途，濃度與年份預測不代表任何實際產品品質或價值，不構成飲酒或投資建議。飲酒過量，有害健康。</p></footer>
+<script>
+"use strict";
+var R=8.314;
+// Fick slab fractional extraction, tau = D t / L^2 (L = half-thickness)
+function diffusionFraction(tau){
+  if(tau<=0)return 0;
+  if(tau<0.02){ // early-time asymptote, accurate here and avoids series cancellation
+    return Math.min(1,2*Math.sqrt(tau/Math.PI));}
+  var s=0;
+  for(var n=0;n<60;n++){var m=2*n+1;s+=8/(m*m*Math.PI*Math.PI)*Math.exp(-m*m*Math.PI*Math.PI*tau/4);}
+  return Math.min(1,Math.max(0,1-s));
+}
+function arrheniusFactor(Tc,Ea,Tref){Ea=Ea||45000;Tref=Tref==null?15:Tref;
+  return Math.exp(-Ea/R*(1/(Tc+273.15)-1/(Tref+273.15)));}
+var COMPOUNDS=[
+ {id:"vanillin",name:"香草醛 vanillin",color:"#f0b64f",cEq:14,dRel:1.0,kDeg:0.012},
+ {id:"lactone",name:"橡木內酯 oak lactone",color:"#7ec8e3",cEq:9,dRel:0.55,kDeg:0.004},
+ {id:"eugenol",name:"丁香酚 eugenol",color:"#a8d97e",cEq:3.2,dRel:0.8,kDeg:0.02},
+ {id:"tannin",name:"鞣花單寧 ellagitannin",color:"#e36a6a",cEq:55,dRel:0.22,kDeg:0.03},
+ {id:"furfural",name:"糠醛 furfural",color:"#c99ae3",cEq:18,dRel:1.5,kDeg:0.008}];
+// annual evaporation: returns fractional volume loss/yr and ethanol share of loss
+function evaporationRates(opts){
+  var T=opts.temp==null?15:opts.temp,rh=opts.rh==null?75:opts.rh,vol=opts.caskL||200;
+  var sv=Math.pow(200/vol,1/3); // surface/volume scaling
+  var rate=0.02*Math.pow(1.8,(T-15)/10)*sv; // fraction/yr at reference
+  // ethanol share of evaporated volume: high RH suppresses water loss
+  var ethanolShare=Math.min(0.85,Math.max(0.30,0.45+0.005*(rh-40)));
+  return {ratePerYear:rate,ethanolShare:ethanolShare,svFactor:sv};
+}
+function simulate(opts){
+  opts=opts||{};
+  var years=opts.years||12,temp=opts.temp==null?15:opts.temp,amp=opts.amp==null?6:opts.amp;
+  var rh=opts.rh==null?75:opts.rh,caskL=opts.caskL||200,abv0=opts.abv==null?63.5:opts.abv;
+  var toast=opts.toast||3;
+  var months=Math.round(years*12),dt=1/12;
+  var vol=caskL,ethanolVol=caskL*abv0/100;
+  var sv=Math.pow(200/caskL,1/3);
+  var toastFactor=[0,0.65,0.9,1.15,1.35][toast]||1;
+  // state per compound: tau (transformed diffusion time), extracted mass proxy, conc mg/L
+  var state=COMPOUNDS.map(function(c){return {def:c,tau:0,conc:0,extractedFrac:0};});
+  var Dbase=0.055; // tau per year at 15C for dRel=1, 200L (illustrative)
+  var points=[];
+  function snapshot(t){var p={t:t,volume:vol,abv:100*ethanolVol/vol,angelShare:1-vol/caskL,conc:{}};
+    state.forEach(function(s){p.conc[s.def.id]=s.conc;});points.push(p);}
+  snapshot(0);
+  for(var m=1;m<=months;m++){
+    var t=m*dt;
+    var T=temp+amp*Math.sin(2*Math.PI*(t-0.22)); // seasonal cycle
+    var breathing=1+0.10*amp*Math.abs(Math.cos(2*Math.PI*(t-0.22)))/6; // pumping when T changing fastest
+    var abvNow=100*ethanolVol/vol;
+    var solubility=0.55+0.45*(abvNow/63.5); // higher ABV extracts hydrophobic oak compounds faster
+    state.forEach(function(s){
+      var dTau=Dbase*s.def.dRel*arrheniusFactor(T)*sv*toastFactor*solubility*breathing*dt;
+      var prevF=diffusionFraction(s.tau);s.tau+=dTau;
+      var newF=diffusionFraction(s.tau);s.extractedFrac=newF;
+      // mass extracted this step (mg per initial litre), converted at current volume
+      var add=(newF-prevF)*s.def.cEq*toastFactor*(caskL/vol);
+      s.conc=(s.conc+add)*Math.exp(-s.def.kDeg*dt);
+    });
+    var ev=evaporationRates({temp:T,rh:rh,caskL:caskL});
+    var loss=vol*ev.ratePerYear*dt;
+    var ethLoss=Math.min(ethanolVol,loss*ev.ethanolShare);
+    ethanolVol-=ethLoss;vol-=loss;
+    if(m%3===0||m===months)snapshot(t);
+  }
+  return {points:points,final:points[points.length-1],initialAbv:abv0,caskL:caskL,
+    compounds:state.map(function(s){return {id:s.def.id,extractedFrac:s.extractedFrac,conc:s.conc};})};
+}
+window.__app={diffusionFraction:diffusionFraction,arrheniusFactor:arrheniusFactor,
+ evaporationRates:evaporationRates,simulate:simulate,COMPOUNDS:COMPOUNDS};
+function $(id){return document.getElementById(id);}
+$("legend").innerHTML=COMPOUNDS.map(function(c){return "<span><i class='dot' style='background:"+c.color+"'></i> "+c.name+"</span>";}).join("");
+function draw(sim){try{var c=$("chart");if(!c||!c.getContext)return;var ctx=c.getContext("2d");if(!ctx)return;
+ var W=c.width,H=c.height,maxT=sim.points[sim.points.length-1].t||1,maxC=1;
+ sim.points.forEach(function(p){COMPOUNDS.forEach(function(cd){maxC=Math.max(maxC,p.conc[cd.id]);});});
+ ctx.clearRect(0,0,W,H);ctx.strokeStyle="#4d3418";
+ for(var g=0;g<=4;g++){ctx.beginPath();ctx.moveTo(40,10+g*(H-40)/4);ctx.lineTo(W-10,10+g*(H-40)/4);ctx.stroke();}
+ COMPOUNDS.forEach(function(cd){ctx.strokeStyle=cd.color;ctx.lineWidth=2;ctx.beginPath();
+  sim.points.forEach(function(p,i){var px=40+(W-50)*p.t/maxT,py=10+(H-40)*(1-p.conc[cd.id]/maxC);
+   if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);});ctx.stroke();});
+ ctx.fillStyle="#cbb894";ctx.font="12px sans-serif";
+ ctx.fillText(maxC.toFixed(0)+" mg/L",4,16);ctx.fillText(maxT.toFixed(0)+" 年 →",W-60,H-8);
+ }catch(e){}}
+function render(){
+ var years=+$("years").value,temp=+$("temp").value,amp=+$("amp").value,rh=+$("rh").value;
+ var cask=+$("cask").value,abv=+$("abv").value,toast=+$("toast").value;
+ $("vYears").textContent=" "+years;$("vTemp").textContent=" "+temp+"°C";$("vAmp").textContent=" ±"+amp+"°C";
+ $("vRh").textContent=" "+rh+"%";$("vAbv").textContent=" "+abv+"%";$("vToast").textContent=" "+toast;
+ var sim=simulate({years:years,temp:temp,amp:amp,rh:rh,caskL:cask,abv:abv,toast:toast});
+ window.__app.lastSim=sim;draw(sim);var f=sim.final;
+ $("stats").innerHTML=
+  "<div class='stat'>剩餘容量<b>"+f.volume.toFixed(1)+" L</b></div>"+
+  "<div class='stat'>天使分享累計<b>"+(f.angelShare*100).toFixed(1)+"%</b></div>"+
+  "<div class='stat'>酒精度變化<b>"+abv.toFixed(1)+"% → "+f.abv.toFixed(1)+"%</b></div>"+
+  "<div class='stat'>香草醛<b>"+f.conc.vanillin.toFixed(2)+" mg/L</b></div>"+
+  "<div class='stat'>橡木內酯<b>"+f.conc.lactone.toFixed(2)+" mg/L</b></div>";
+ var rows=COMPOUNDS.map(function(cd){var s=sim.compounds.filter(function(x){return x.id===cd.id;})[0];
+  return "<tr><td>"+cd.name+"</td><td>"+f.conc[cd.id].toFixed(2)+"</td><td>"+(s.extractedFrac*100).toFixed(1)+"%</td></tr>";}).join("");
+ $("tbl").innerHTML="<table><tr><th>化合物</th><th>濃度 mg/L</th><th>可萃取池已萃取</th></tr>"+rows+"</table>";
+}
+["years","temp","amp","rh","cask","abv","toast"].forEach(function(id){var el=$(id);if(el)el.addEventListener("input",render);if(el)el.addEventListener("change",render);});
+render();
+</script></body></html>
